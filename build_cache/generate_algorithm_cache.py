@@ -15,6 +15,7 @@ import nomad.filters as filters
 import nomad.io.base as loader
 import nomad.stop_detection.density_algs as DENSITY
 import nomad.stop_detection.sequential_algs as SEQUENTIAL
+import nomad.stop_detection.infostop as INFOSTOP
 import nomad.stop_detection.utils as STOP_UTILS
 import nomad.visit_attribution.visit_attribution as visits
 from nomad.city_gen import City
@@ -39,6 +40,7 @@ DEFAULT_ALGORITHMS = [
     "st_dbscan",
     "dbstop",
     "seqscan",
+    "infostop"
 ]
 DELTA_ROAM_VALUES = np.linspace(5, 120, 21).tolist()
 DIST_THRESH_VALUES = [float(value) for value in np.arange(0, 50.1, 2.5)]
@@ -48,6 +50,8 @@ TIME_THRESH_VALUES = [60, 240]
 DT_MAX_VALUES = [60, 120]
 MIN_PTS_VALUES = [2, 3]
 H3_RESOLUTION_VALUES = [10, 11, 12, 13]
+R2_MULTIPLIER = [1, 2]
+NOISE_TOL = ["ignore", "break"]
 TRAJ_COLS = {
     "user_id": "user_id",
     "timestamp": "timestamp",
@@ -307,6 +311,18 @@ def algorithm_specs():
                 "method": "centroid",
             },
         },
+        "infostop": {
+            "display_name": "Infostop",
+            "labeler": INFOSTOP.infostop_labels,
+            "result_kind": "labels",
+            "params": {
+                "r1": DELTA_ROAM_VALUES,
+                "r2": [10.0], #temporary test value
+                "dt_max": DT_MAX_VALUES,
+                "dur_min": DUR_MIN_VALUES,
+                "merge_stop_method": NOISE_TOL,
+            },
+        },
         "sequential_first": {
             "display_name": "Sequential (first-anchored)",
             "labeler": SEQUENTIAL.detect_stops_labels,
@@ -389,6 +405,8 @@ def run_user_job(user_id):
         call_kwargs = {"traj_cols": TRAJ_COLS}
         if family == "lachesis":
             call_kwargs["return_anchors"] = True
+        elif family == "infostop":
+            call_kwargs["return_location_clusters"] = True
         elif family in {"st_dbscan", "dbstop", "seqscan", "hdbscan"}:
             call_kwargs["return_cores"] = True
 
@@ -425,6 +443,8 @@ def run_user_job(user_id):
         if "aux_time" in result:
             aux_time = result["aux_time"].astype(object)
             result_row["aux_time"] = aux_time.where(aux_time.notna(), None).tolist()
+        if "location_cluster" in result:
+            result_row["location_cluster"] = result["location_cluster"].tolist()
         family_output["results"].append(result_row)
 
         stops = STOP_UTILS.summarize_stops(

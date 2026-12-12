@@ -350,6 +350,23 @@ export const algorithms = [
     ],
   },
   {
+    id: "infostop",
+    name: "InfoStop",
+    family: "sequential",
+    shortDesc: "Detects stationary events and groups them into recurring locations.",
+    description: "InfoStop uses a running median to detect stationary events and Infomap to group nearby events into recurring locations. Separate visits can share the same location ID.",
+    source: "NOMAD InfoStop implementation",
+    documentationUrl: "https://watts-lab.github.io/nomad/",
+    cardDiagramSrc: SEQUENTIAL_CARD_DIAGRAM,
+    expandedDiagramSrc: SEQUENTIAL_EXPANDED_DIAGRAM,
+    parameters: [
+      { name: "r1", defaultValue: "5", description: "Maximum distance from a ping to the running median of its stationary event, in meters." },
+      { name: "r2", defaultValue: "10", description: "Maximum distance between event medians for linking them in the location graph, in meters." },
+      { name: "dt_max", defaultValue: "60", description: "Maximum gap between consecutive pings in a visit, in minutes." },
+      { name: "dur_min", defaultValue: "5", description: "Minimum duration of a stationary event, in minutes." },
+    ],
+  },
+  {
     id: "gridbased",
     name: "Grid-Based",
     family: "sequential",

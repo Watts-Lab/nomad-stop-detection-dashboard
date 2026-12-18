@@ -63,6 +63,11 @@ def generate_trajectories(keys, max_users=None):
         print(f"Generating {agent_count} agents for {key}...")
         start_time = time.time()
         for i, agent in enumerate(population.roster.values()):
+            if "street_speed" in par:
+                if not hasattr(agent, "street_speed"):
+                    raise RuntimeError("Use a NOMAD checkout with street_speed support (PR #457).")
+                agent.street_speed = par["street_speed"]
+                agent.street_still_prob = par.get("street_still_prob", 0.0)
             agent.generate_trajectory(
                 destination_diary=destinations,
                 dt=config["dt"],

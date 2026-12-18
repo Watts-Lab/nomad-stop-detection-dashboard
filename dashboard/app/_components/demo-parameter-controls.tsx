@@ -41,17 +41,19 @@ export function DemoParameterControls({
       <div className="overflow-hidden rounded-md border border-border/70 bg-background/30">
         {algo.parameters.map((param) => {
           const rule = editableRules[param.name]
-          const value = Number(paramInputValue(values, param.name, param.defaultValue))
+          const rawValue = paramInputValue(values, param.name, param.defaultValue)
+          const value = Number(rawValue)
+          const rangeRule = rule && "min" in rule ? rule : undefined
           const label = param.name === "delta_roam"
             ? <span className="inline-flex items-baseline gap-0.5 font-sans">Δ<sub className="text-[0.7em] leading-none">roam</sub></span>
             : param.name
-          const optionCount = rule ? Math.floor((rule.max - rule.min) / rule.step) + 1 : 0
+          const optionCount = rangeRule ? Math.floor((rangeRule.max - rangeRule.min) / rangeRule.step) + 1 : 0
           const discreteOptions = rule?.allowedValues
             ? rule.allowedValues.length <= 5
               ? rule.allowedValues
               : null
-            : rule && optionCount > 0 && optionCount <= 5
-              ? Array.from({ length: optionCount }, (_, index) => rule.min + index * rule.step)
+            : rangeRule && optionCount > 0 && optionCount <= 5
+              ? Array.from({ length: optionCount }, (_, index) => rangeRule.min + index * rangeRule.step)
               : null
           const showingInfo = parameterInfoName === param.name
           const descriptionId = `${descriptionIdPrefix}-${param.name}`
@@ -64,7 +66,7 @@ export function DemoParameterControls({
                   <div className="flex shrink-0 items-center gap-2">
                     {discreteOptions && (
                       <Select
-                        value={String(Number.isFinite(value) ? value : param.defaultValue)}
+                        value={rawValue}
 
                         // Save the dropdown selection and clear this parameter's previous error.
                         onValueChange={(next) => {
@@ -108,11 +110,11 @@ export function DemoParameterControls({
                   </div>
                 </div>
 
-                {rule && !discreteOptions && (
+                {rangeRule && !discreteOptions && (
                   <Slider
-                    min={rule.min}
-                    max={rule.max}
-                    step={rule.step}
+                    min={rangeRule.min}
+                    max={rangeRule.max}
+                    step={rangeRule.step}
                     value={[Number.isFinite(value) ? value : Number(param.defaultValue)]}
                     aria-label={`${param.name} parameter`}
 

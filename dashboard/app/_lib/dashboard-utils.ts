@@ -5,7 +5,7 @@ REUSABLE HELPER FUNCTIONS FOR PARAM HANDLING, VALIDATION, ROUTE/STATE UTILITIES
 import { DASHBOARD_VIEWS, DEMO_EDITABLE_PARAMS, LEARN_CONCEPTS, METRICS_RESULTS_FILE, algorithms } from "./dashboard-data"
 import { publicPath } from "./public-path"
 import type { AlgorithmDefinition } from "./dashboard-data"
-import type { DashboardView } from "./types"
+import type { DashboardView, ParamValue } from "./types"
 
 export function dashboardRouteState(searchParamString: string) {
   const params = new URLSearchParams(searchParamString)
@@ -53,7 +53,7 @@ export function validateAlgorithmParams(
   algoDef: AlgorithmDefinition,
   values: Record<string, string>,
 ) {
-  const normalized: Record<string, number> = {}
+  const normalized: Record<string, ParamValue> = {}
   const errors: Record<string, string> = {}
   const constraints = DEMO_EDITABLE_PARAMS[algoId] ?? {}
 
@@ -62,6 +62,12 @@ export function validateAlgorithmParams(
     const raw = values[p.name] ?? p.defaultValue
     const trimmed = raw.trim()
     const num = Number(trimmed)
+
+    if (constraint && !("min" in constraint)) {
+      if (constraint.allowedValues.includes(trimmed)) normalized[p.name] = trimmed
+      else errors[p.name] = `Allowed values: ${constraint.allowedValues.join(", ")}`
+      continue
+    }
 
     // Keep non-numeric fixed parameters (e.g., method='centroid') as informational only.
     if (!constraint && !Number.isFinite(num)) continue

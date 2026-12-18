@@ -71,7 +71,7 @@ export function prepareDemoResultData(
         destination: destinationFor(stop.x, stop.y),
         radius: Math.max(
             stop.diameter / 2,
-            Number(panel.params.delta_roam ?? panel.params.dist_thresh ?? 0),
+            Number(panel.params.delta_roam ?? panel.params.r1 ?? panel.params.dist_thresh ?? 0),
         ),
         label: `Stop ${stop.cluster}`,
         startTime: new Date(stop.start * 1000).toISOString().slice(11, 16),
@@ -317,7 +317,7 @@ export function prepareDemoResultData(
         ]),
         stopEndTimes: stops.map((stop) => stop.end),
         distanceThreshold: Number(
-            panel.params.delta_roam ?? panel.params.dist_thresh ?? 0,
+            panel.params.delta_roam ?? panel.params.r1 ?? panel.params.dist_thresh ?? 0,
         ),
         durMin: Number(panel.params.dur_min ?? 5),
         timeSequence: sceneData.timeSequence,

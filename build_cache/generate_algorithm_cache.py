@@ -40,7 +40,7 @@ DEFAULT_ALGORITHMS = [
     "st_dbscan",
     "dbstop",
     "seqscan",
-    "infostop"
+    "infostop",
 ]
 DELTA_ROAM_VALUES = np.linspace(5, 120, 21).tolist()
 DIST_THRESH_VALUES = [float(value) for value in np.arange(0, 50.1, 2.5)]
@@ -50,8 +50,8 @@ TIME_THRESH_VALUES = [60, 240]
 DT_MAX_VALUES = [60, 120]
 MIN_PTS_VALUES = [2, 3]
 H3_RESOLUTION_VALUES = [10, 11, 12, 13]
-R2_MULTIPLIER = [1, 2]
-NOISE_TOL = ["ignore", "break"]
+R2_MULTIPLIER_VALUES = [1, 2]
+MERGE_STOP_METHOD_VALUES = ["ignore", "break"]
 TRAJ_COLS = {
     "user_id": "user_id",
     "timestamp": "timestamp",
@@ -317,10 +317,13 @@ def algorithm_specs():
             "result_kind": "labels",
             "params": {
                 "r1": DELTA_ROAM_VALUES,
-                "r2": [10.0], #temporary test value
                 "dt_max": DT_MAX_VALUES,
                 "dur_min": DUR_MIN_VALUES,
-                "merge_stop_method": NOISE_TOL,
+                "merge_stop_method": MERGE_STOP_METHOD_VALUES,
+                "method": "medoid",
+            },
+            "external_params": {
+                "r2_multiplier": R2_MULTIPLIER_VALUES,
             },
         },
         "sequential_first": {
@@ -407,6 +410,7 @@ def run_user_job(user_id):
             call_kwargs["return_anchors"] = True
         elif family == "infostop":
             call_kwargs["return_location_clusters"] = True
+            call_kwargs["r2"] = algorithm["params"]["r2_multiplier"] * algorithm["params"]["r1"]
         elif family in {"st_dbscan", "dbstop", "seqscan", "hdbscan"}:
             call_kwargs["return_cores"] = True
 
@@ -444,7 +448,19 @@ def run_user_job(user_id):
             aux_time = result["aux_time"].astype(object)
             result_row["aux_time"] = aux_time.where(aux_time.notna(), None).tolist()
         if "location_cluster" in result:
-            result_row["location_cluster"] = result["location_cluster"].tolist()
+            result_row["location_cluster"] = result["location_cluster"].to_numpy(dtype=np.int16)
+            # Pool the building vote over every visit to the same location cluster.
+            pooled_location = visits.point_in_polygon(
+                detection_input.assign(location_cluster=result["location_cluster"]),
+                poi_table=None,
+                method="majority",
+                cluster_label="location_cluster",
+                recompute_location=False,
+                traj_cols=TRAJ_COLS,
+            )
+            detection_input = detection_input.assign(
+                location_id=pooled_location.fillna(detection_input["location_id"])
+            )
         family_output["results"].append(result_row)
 
         stops = STOP_UTILS.summarize_stops(

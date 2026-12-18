@@ -14,8 +14,8 @@ import nomad.data as data_folder
 import nomad.filters as filters
 import nomad.io.base as loader
 import nomad.stop_detection.density_algs as DENSITY
-import nomad.stop_detection.sequential_algs as SEQUENTIAL
 import nomad.stop_detection.infostop as INFOSTOP
+import nomad.stop_detection.sequential_algs as SEQUENTIAL
 import nomad.stop_detection.utils as STOP_UTILS
 import nomad.visit_attribution.visit_attribution as visits
 from nomad.city_gen import City
@@ -51,7 +51,6 @@ DT_MAX_VALUES = [60, 120]
 MIN_PTS_VALUES = [2, 3]
 H3_RESOLUTION_VALUES = [10, 11, 12, 13]
 R2_MULTIPLIER_VALUES = [1, 2]
-MERGE_STOP_METHOD_VALUES = ["ignore", "break"]
 TRAJ_COLS = {
     "user_id": "user_id",
     "timestamp": "timestamp",
@@ -311,21 +310,6 @@ def algorithm_specs():
                 "method": "centroid",
             },
         },
-        "infostop": {
-            "display_name": "Infostop",
-            "labeler": INFOSTOP.infostop_labels,
-            "result_kind": "labels",
-            "params": {
-                "r1": DELTA_ROAM_VALUES,
-                "dt_max": DT_MAX_VALUES,
-                "dur_min": DUR_MIN_VALUES,
-                "merge_stop_method": MERGE_STOP_METHOD_VALUES,
-                "method": "medoid",
-            },
-            "external_params": {
-                "r2_multiplier": R2_MULTIPLIER_VALUES,
-            },
-        },
         "sequential_first": {
             "display_name": "Sequential (first-anchored)",
             "labeler": SEQUENTIAL.detect_stops_labels,
@@ -373,6 +357,21 @@ def algorithm_specs():
             "labeler": DENSITY.seqscan_labels,
             "result_kind": "density",
             "params": {**density_params, "back_merge": False},
+        },
+        "infostop": {
+            "display_name": "Infostop",
+            "labeler": INFOSTOP.infostop_labels,
+            "result_kind": "labels",
+            "params": {
+                "r1": DELTA_ROAM_VALUES,
+                "dt_max": DT_MAX_VALUES,
+                "dur_min": DUR_MIN_VALUES,
+                "merge_stop_method": "break",
+                "method": "medoid",
+            },
+            "external_params": {
+                "r2_multiplier": R2_MULTIPLIER_VALUES,
+            },
         },
         "hdbscan": {
             "display_name": "HDBSCAN",

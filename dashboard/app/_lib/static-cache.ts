@@ -17,7 +17,6 @@ import type {
   CompareApiResponse,
   ComparePanelResponse,
   CompareScene,
-  ParamValue,
 } from "./types"
 
 type ComparePayload = {
@@ -27,11 +26,11 @@ type ComparePayload = {
   mode?: "single" | "compare"
   left?: {
     algo?: string
-    params?: Record<string, ParamValue>
+    params?: Record<string, number>
   }
   right?: {
     algo?: string
-    params?: Record<string, ParamValue>
+    params?: Record<string, number>
   }
 }
 
@@ -258,9 +257,9 @@ function loadMetrics(cacheRoot: string, algorithm: string, metricsPath: string, 
   return metrics
 }
 
-function resolveConfig(configs: ConfigRow[], params: Record<string, ParamValue>) {
+function resolveConfig(configs: ConfigRow[], params: Record<string, number>) {
   const requested = Object.entries(params)
-  if (requested.some(([, value]) => typeof value === "number" && !Number.isFinite(value))) {
+  if (requested.some(([, value]) => !Number.isFinite(value))) {
     throw new Error("Stop-detection parameters must be finite numbers")
   }
   const matches = configs.filter((config) => requested.every(
@@ -286,7 +285,7 @@ async function resultForUser(
   userId: string,
   userIndex: number,
   trajectoryLength: number,
-  params: Record<string, ParamValue>,
+  params: Record<string, number>,
 ) {
   const manifest = await loadManifest(cacheRoot)
   const entry = manifest.algorithms[algorithm]
@@ -392,7 +391,7 @@ async function sceneForSeed(cacheRoot: string, seed: number, requestedUserId?: s
 async function buildPanel(
   cacheRoot: string,
   algorithm: string | undefined,
-  params: Record<string, ParamValue> | undefined,
+  params: Record<string, number> | undefined,
   scene: SeedScene,
 ) {
   if (!algorithm) {

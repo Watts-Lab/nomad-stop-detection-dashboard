@@ -8,13 +8,11 @@ export type AlignedStopResult =
   | { kind: "anchor"; cluster: number[]; aux_time: Array<number | null> }
   | { kind: "density"; cluster: number[]; core: number[]; aux_time: Array<number | null> }
 
-export type ParamValue = number | string
-
 export type ComparePanelResponse = {
   algo: string
   title: string
   scene: CompareScene
-  params: Record<string, ParamValue>
+  params: Record<string, number>
   result: AlignedStopResult
   // null for the placeholder panel shown before an algorithm is selected
   metrics: {

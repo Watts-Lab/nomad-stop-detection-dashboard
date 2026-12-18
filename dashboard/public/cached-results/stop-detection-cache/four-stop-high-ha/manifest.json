@@ -8,7 +8,8 @@
     "gridbased",
     "st_dbscan",
     "dbstop",
-    "seqscan"
+    "seqscan",
+    "infostop"
   ],
   "algorithms": {
     "lachesis": {
@@ -59,6 +60,13 @@
       "configs": "seqscan/configs.json",
       "results": "seqscan/results.parquet",
       "metrics": "seqscan/metrics.parquet"
+    },
+    "infostop": {
+      "display_name": "Infostop",
+      "result_kind": "labels",
+      "configs": "infostop/configs.json",
+      "results": "infostop/results.parquet",
+      "metrics": "infostop/metrics.parquet"
     }
   },
   "users": [

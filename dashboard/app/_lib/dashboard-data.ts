@@ -3,9 +3,12 @@
 import { publicPath } from "./public-path"
 import type { DashboardView, MetricsParameterNote } from "./types"
 
-export type DemoEditableParam =
-  | { min: number; max: number; step: number; allowedValues?: number[] }
-  | { allowedValues: string[] }
+export type DemoEditableParam = {
+  min: number
+  max: number
+  step: number
+  allowedValues?: number[]
+}
 
 export const SEQUENTIAL_CARD_DIAGRAM = publicPath("/assets/diagram-svgs/sequential_algorithms_card.svg")
 export const SEQUENTIAL_EXPANDED_DIAGRAM = publicPath("/assets/diagram-svgs/sequential_algorithms.svg")
@@ -254,7 +257,6 @@ export const DEMO_EDITABLE_PARAMS: Record<string, Record<string, DemoEditablePar
     r2_multiplier: { min: 1, max: 2, step: 1, allowedValues: [1, 2] },
     dt_max: { min: 60, max: 120, step: 60, allowedValues: [60, 120] },
     dur_min: { min: 5, max: 10, step: 5, allowedValues: DUR_MIN_VALUES },
-    merge_stop_method: { allowedValues: ["break", "ignore"] },
   },
   gridbased: {
     h3_resolution: { min: 10, max: 13, step: 1, allowedValues: H3_RESOLUTION_VALUES },
@@ -355,20 +357,20 @@ export const algorithms = [
   },
   {
     id: "infostop",
-    name: "InfoStop",
+    name: "Infostop",
     family: "sequential",
     shortDesc: "Sequential stop detection followed by grouping of detected stops into recurring locations.",
-    description: "InfoStop scans pings chronologically with a medoid-anchored candidate stop, then uses Infomap to group detected stops with nearby centroids into recurring locations. Separate visits to the same place share a location.",
+    description: "Infostop scans pings chronologically with a medoid-anchored candidate stop, then uses Infomap to group detected stops with nearby centroids into recurring locations. Separate visits to the same place share a location.",
     source: "Aslak and Alessandretti (2020), Infostop",
     documentationUrl: "https://watts-lab.github.io/nomad/",
     cardDiagramSrc: SEQUENTIAL_CARD_DIAGRAM,
     expandedDiagramSrc: SEQUENTIAL_EXPANDED_DIAGRAM,
     parameters: [
-      { name: "r1", defaultValue: "5", description: "Maximum distance from the running medoid of the candidate stop, in meters." },
+      { name: "r1", defaultValue: "28", description: "Maximum distance from the running medoid of the candidate stop, in meters." },
       { name: "r2_multiplier", defaultValue: "1", description: "Maximum distance between detected-stop centroids for linking them in the location graph, as a multiple of r1." },
       { name: "dt_max", defaultValue: "60", description: "Maximum time gap allowed between consecutive pings in a visit, in minutes." },
       { name: "dur_min", defaultValue: "5", description: "Minimum duration allowed for detected stops." },
-      { name: "merge_stop_method", defaultValue: "break", description: "Two detected stops at the same location may have pings between them that are not attributed to a location. break keeps the two stops as separate visits; ignore skips those pings and merges the stops into one visit if the gap is within dt_max." },
+      { name: "merge_stop_method", defaultValue: "break", description: "Two detected stops at the same location may have pings between them that are not attributed to a location. break keeps the two stops as separate visits." },
       { name: "method", defaultValue: "medoid", description: "Anchoring rule for the candidate stop center." },
     ],
   },

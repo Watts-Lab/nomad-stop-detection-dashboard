@@ -137,7 +137,7 @@ export function DemoView({
   const scene = compareApiData?.left.scene
   const algorithmLayersDisabled = !leftAlgo && (!compareMode || !rightAlgo)
   const dataPanel = (
-    <Card className="self-start overflow-hidden bg-[#f8f9fc] py-4" data-tour="tour-data">
+    <Card className="max-h-full self-start overflow-y-auto bg-[#f8f9fc] py-4" data-tour="tour-data">
       <CardContent className="flex flex-col gap-3 px-4">
         <div className="space-y-2">
           <h4 className="text-sm font-medium text-[#3b1370]">Ground truth diary</h4>

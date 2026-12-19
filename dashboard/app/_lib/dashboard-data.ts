@@ -161,6 +161,22 @@ export const TRAJECTORY_OPTIONS = [
     name: "Commute return",
     note: "Trajectory representing recurring visits to a same destination, starting with a short visit in one destination, followed by a lengthier visit at a second destination, and a final visit to the starting destination.",
   },
+  {
+    id: "garden-repeat",
+    name: "Repeat shop visit",
+    group: "Garden City · 5 m",
+    note: "The agent visits the same shop before and after work, then returns home. Look for two separate stops at the shop.",
+  },
+  {
+    id: "garden-neighbors",
+    name: "Neighboring shops",
+    note: "The agent visits three nearby shops before returning home. See when the algorithm merges visits to different shops.",
+  },
+  {
+    id: "garden-pickup",
+    name: "Short pickup",
+    note: "The agent makes a short stop at a shop on the way to work. Try changing the minimum duration to see when the visit disappears.",
+  },
 ]
 
 export const FALLBACK_PARAMETER_NOTES: Record<string, MetricsParameterNote> = {

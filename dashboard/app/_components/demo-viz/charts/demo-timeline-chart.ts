@@ -221,6 +221,28 @@ export function createDemoTimelineChartOptions({
       },
 
       {
+        id: "truth-walks",
+        type: "custom",
+        coordinateSystem: "cartesian2d",
+        silent: true,
+        z: 2,
+        data: [],
+        renderItem(params: EChartsParams, api: EChartsApi) {
+          const start = api.coord([api.value(0), 0.94])
+          const end = api.coord([api.value(1), 0.94])
+          const active = Number(api.value(2)) === 1
+          const shape = echarts.graphic.clipRectByRect(
+            { x: start[0], y: start[1], width: end[0] - start[0], height: active ? 6 : 3 },
+            params.coordSys,
+          )
+          return shape ? {
+            type: "rect",
+            shape,
+            style: { fill: GROUND_TRUTH_COLOR, opacity: active ? 1 : 0.68 },
+          } : null
+        },
+      },
+      {
         id: "past-truth-stops",
         type: "custom",
         coordinateSystem: "cartesian2d",
@@ -293,7 +315,7 @@ export function createDemoTimelineChartOptions({
               type: "rect",
               shape,
               style: {
-                fill: "transparent",
+                fill: getChartData().fineGrid ? "rgba(15, 118, 110, 0.12)" : "transparent",
                 stroke: GROUND_TRUTH_COLOR,
                 lineWidth: 2 + pulse,
                 shadowBlur: 4 + pulse * 8,

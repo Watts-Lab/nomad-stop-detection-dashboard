@@ -1,11 +1,15 @@
 """Build isolated pilot caches with an editable NOMAD checkout of PR #457.
 
 Run python build_cache/generate_garden_city.py --users 3 from the dashboard repo.
-Existing demo caches are untouched. Times include travel to the destination.
+Use --dashboard to rebuild the three public Garden City demos and metrics.
+Without that flag, experiments stay in build_cache. Times include travel.
 """
 import argparse
 import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 from time import perf_counter
 
 import pandas as pd
@@ -13,7 +17,7 @@ import pandas as pd
 import nomad.data as data
 from nomad.city_gen import City
 from nomad.map_utils import blocks_to_mercator_gdf
-from generate_algorithm_cache import CONFIG_DIR, DEFAULT_ALGORITHMS, generate_cache
+from generate_algorithm_cache import CONFIG_DIR, DEFAULT_ALGORITHMS, REPO_ROOT, generate_cache
 from generate_gt_trajectories import generate_trajectories
 
 
@@ -77,14 +81,37 @@ def run(name, users, algorithms):
     visits.to_csv(folder / "visits.csv", index=False)
     size = sum(f.stat().st_size for f in cache.rglob("*") if f.is_file())
     print(f"{key}: {users} users, {size:,} bytes, {perf_counter()-start:.2f} s", flush=True)
+    return cache
+
+
+def refresh_dashboard():
+    dashboard = REPO_ROOT / "dashboard"
+    public = dashboard / "public"
+    for name in ("repeat", "neighbors", "pickup"):
+        cache = run(name, 3, DEFAULT_ALGORITHMS)
+        directory = f"garden-{name}"
+        subprocess.run([
+            sys.executable, str(dashboard / "scripts/generate_aggregated_metrics_json.py"),
+            "--cache-dir", str(cache),
+            "--output-dir", str(public / "echarts-prototype" / directory),
+        ], check=True)
+        shutil.copytree(cache, public / "cached-results/stop-detection-cache" / directory,
+                        dirs_exist_ok=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dashboard", action="store_true",
+                        help="Refresh all three public Garden City scenarios with three agents and all demo algorithms.")
     parser.add_argument("--users", type=int, default=3)
     parser.add_argument("--scenarios", nargs="+", choices=DIARIES, default=list(DIARIES))
     parser.add_argument("--algorithms", nargs="+", choices=DEFAULT_ALGORITHMS, default=["sequential_first"])
     args = parser.parse_args()
+    if args.dashboard:
+        if len(sys.argv) != 2:
+            parser.error("Use --dashboard alone. Custom runs are local experiments.")
+        refresh_dashboard()
+        sys.exit(0)
     if args.users < 1:
         parser.error("--users must be positive")
     for scenario in args.scenarios:

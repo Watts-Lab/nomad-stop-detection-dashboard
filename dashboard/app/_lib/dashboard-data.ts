@@ -179,6 +179,11 @@ export const FALLBACK_PARAMETER_NOTES: Record<string, MetricsParameterNote> = {
     sweep_parameter: "delta_roam",
     fixed_parameters: ["dt_max=60", "method='sliding'", "dur_min=5"],
   },
+  Infostop: {
+    source: "Generated stop-detection cache",
+    sweep_parameter: "r1",
+    fixed_parameters: ["dt_max=60", "dur_min=5", "r2_multiplier=1", "merge_stop_method='break'", "method='medoid'"],
+  },
   SeqScan: {
     source: "Generated stop-detection cache",
     sweep_parameter: "dist_thresh",
@@ -270,6 +275,7 @@ export const METRICS_ALGORITHM_BY_DEMO_ID: Record<string, string> = {
   lachesis: "Lachesis",
   sequential_centroid: "Sequential (Centroid)",
   sequential_first: "Sequential (First)",
+  infostop: "Infostop",
   seqscan: "SeqScan",
   st_dbscan: "ST-DBSCAN",
   hdbscan: "HDBSCAN",
@@ -284,6 +290,7 @@ export const METRICS_RESULTS_FILE: Record<string, string> = {
   Lachesis: "lachesis_results.parquet",
   "Sequential (Centroid)": "sequential_centroid_results.parquet",
   "Sequential (First)": "sequential_first_results.parquet",
+  Infostop: "infostop_results.parquet",
   SeqScan: "seqscan_results.parquet",
   "ST-DBSCAN": "st_dbscan_results.parquet",
   DBSTOP: "dbstop_results.parquet",

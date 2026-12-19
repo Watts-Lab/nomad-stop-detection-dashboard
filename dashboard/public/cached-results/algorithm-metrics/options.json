@@ -3,6 +3,7 @@
     "Lachesis",
     "Sequential (Centroid)",
     "Sequential (First)",
+    "Infostop",
     "SeqScan",
     "ST-DBSCAN",
     "DBSTOP",
@@ -48,6 +49,17 @@
         "dt_max=60",
         "method='sliding'",
         "dur_min=5"
+      ]
+    },
+    "Infostop": {
+      "source": "Generated stop-detection cache",
+      "sweep_parameter": "r1",
+      "fixed_parameters": [
+        "dt_max=60",
+        "dur_min=5",
+        "r2_multiplier=1",
+        "merge_stop_method='break'",
+        "method='medoid'"
       ]
     },
     "SeqScan": {
@@ -119,6 +131,10 @@
       "max": 50
     },
     "Sequential (First)": {
+      "min": 5,
+      "max": 50
+    },
+    "Infostop": {
       "min": 5,
       "max": 50
     },

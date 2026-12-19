@@ -78,12 +78,42 @@ export function prepareDemoResultData(
         endTime: new Date(stop.end * 1000).toISOString().slice(11, 16),
     }))
 
-    const sequentialGroups = panel.algo.startsWith("sequential_")
+    const sequentialGroups = panel.algo.startsWith("sequential_") || panel.algo === "infostop"
         ? stops.map((stop) =>
             (clusterMembers.get(stop.cluster) ?? []).map(
                 (pingIndex) => pings[pingIndex],
             ),
         )
+        : []
+
+    // Infostop's first-stage stops, replayed from each visit with the running medoid.
+    // A visit can merge consecutive stops, and a ping beyond r1 from the medoid starts the next one.
+    const infostopStops = panel.algo === "infostop"
+        ? sequentialGroups.flatMap((members) => {
+            const firstStageStops: Array<{ members: typeof members; medoids: typeof members }> = []
+            let sumDistances: number[] = []
+
+            members.forEach((ping) => {
+                let stop = firstStageStops[firstStageStops.length - 1]
+                const medoid = stop && stop.medoids[stop.medoids.length - 1]
+
+                if (!medoid || Math.hypot(ping.x - medoid.x, ping.y - medoid.y) > Number(panel.params.r1)) {
+                    stop = { members: [], medoids: [] }
+                    firstStageStops.push(stop)
+                    sumDistances = []
+                }
+
+                const distances = stop.members.map((other) => Math.hypot(ping.x - other.x, ping.y - other.y))
+                sumDistances = [
+                    ...sumDistances.map((sum, index) => sum + distances[index]),
+                    distances.reduce((sum, distance) => sum + distance, 0),
+                ]
+                stop.members.push(ping)
+                stop.medoids.push(stop.members[sumDistances.indexOf(Math.min(...sumDistances))])
+            })
+
+            return firstStageStops
+        })
         : []
 
     const anchorFrames =
@@ -142,6 +172,28 @@ export function prepareDemoResultData(
                         }
                     })
                 })
+                : panel.algo === "infostop"
+                    ? infostopStops.flatMap((stop) => stop.members.map((ping, index) => {
+                        const medoid = stop.medoids[index]
+
+                        return {
+                            cluster: ping.cluster,
+                            t: ping.t,
+                            point: [medoid.x, medoid.y, ping.cluster, medoid.i, ping.t],
+                            edges:
+                                medoid.i === ping.i
+                                    ? []
+                                    : [
+                                        {
+                                            coords: [
+                                                [medoid.x, medoid.y],
+                                                [ping.x, ping.y],
+                                            ],
+                                            value: [ping.cluster, medoid.i, ping.i, ping.t],
+                                        },
+                                    ],
+                        }
+                    }))
                 : panel.algo === "lachesis" && result.kind === "anchor"
                     ? pings.flatMap((ping) => {
                         const auxTime = result.aux_time[ping.i]

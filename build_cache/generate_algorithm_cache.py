@@ -14,6 +14,7 @@ import nomad.data as data_folder
 import nomad.filters as filters
 import nomad.io.base as loader
 import nomad.stop_detection.density_algs as DENSITY
+import nomad.stop_detection.infostop as INFOSTOP
 import nomad.stop_detection.sequential_algs as SEQUENTIAL
 import nomad.stop_detection.utils as STOP_UTILS
 import nomad.visit_attribution.visit_attribution as visits
@@ -39,6 +40,7 @@ DEFAULT_ALGORITHMS = [
     "st_dbscan",
     "dbstop",
     "seqscan",
+    "infostop",
 ]
 DELTA_ROAM_VALUES = np.linspace(5, 120, 21).tolist()
 DIST_THRESH_VALUES = [float(value) for value in np.arange(0, 50.1, 2.5)]
@@ -48,6 +50,7 @@ TIME_THRESH_VALUES = [60, 240]
 DT_MAX_VALUES = [60, 120]
 MIN_PTS_VALUES = [2, 3]
 H3_RESOLUTION_VALUES = [10, 11, 12, 13]
+R2_MULTIPLIER_VALUES = [1, 2]
 TRAJ_COLS = {
     "user_id": "user_id",
     "timestamp": "timestamp",
@@ -355,6 +358,21 @@ def algorithm_specs():
             "result_kind": "density",
             "params": {**density_params, "back_merge": False},
         },
+        "infostop": {
+            "display_name": "Infostop",
+            "labeler": INFOSTOP.infostop_labels,
+            "result_kind": "labels",
+            "params": {
+                "r1": DELTA_ROAM_VALUES,
+                "dt_max": DT_MAX_VALUES,
+                "dur_min": DUR_MIN_VALUES,
+                "merge_stop_method": "break",
+                "method": "medoid",
+            },
+            "external_params": {
+                "r2_multiplier": R2_MULTIPLIER_VALUES,
+            },
+        },
         "hdbscan": {
             "display_name": "HDBSCAN",
             "labeler": DENSITY.hdbscan_labels,
@@ -389,6 +407,9 @@ def run_user_job(user_id):
         call_kwargs = {"traj_cols": TRAJ_COLS}
         if family == "lachesis":
             call_kwargs["return_anchors"] = True
+        elif family == "infostop":
+            call_kwargs["return_location_clusters"] = True
+            call_kwargs["r2"] = algorithm["params"]["r2_multiplier"] * algorithm["params"]["r1"]
         elif family in {"st_dbscan", "dbstop", "seqscan", "hdbscan"}:
             call_kwargs["return_cores"] = True
 
@@ -425,6 +446,20 @@ def run_user_job(user_id):
         if "aux_time" in result:
             aux_time = result["aux_time"].astype(object)
             result_row["aux_time"] = aux_time.where(aux_time.notna(), None).tolist()
+        if "location_cluster" in result:
+            result_row["location_cluster"] = result["location_cluster"].to_numpy(dtype=np.int16)
+            # Pool the building vote over every visit to the same location cluster.
+            pooled_location = visits.point_in_polygon(
+                detection_input.assign(location_cluster=result["location_cluster"]),
+                poi_table=None,
+                method="majority",
+                cluster_label="location_cluster",
+                recompute_location=False,
+                traj_cols=TRAJ_COLS,
+            )
+            detection_input = detection_input.assign(
+                location_id=pooled_location.fillna(detection_input["location_id"])
+            )
         family_output["results"].append(result_row)
 
         stops = STOP_UTILS.summarize_stops(

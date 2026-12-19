@@ -223,6 +223,7 @@ function loadResults(
   const columns = ["user_id", "config_id", "cluster"]
   if (resultKind === "density") columns.push("core", "aux_time")
   if (resultKind === "anchor") columns.push("aux_time")
+  if (algorithm === "infostop") columns.push("location_cluster")
   const results = readParquet(cacheRoot, resultsPath, {
     columns,
     rowStart,
@@ -353,7 +354,9 @@ async function resultForUser(
     )
     result = { kind: "anchor", cluster, aux_time }
   } else if (entry.result_kind === "labels") {
-    result = { kind: "labels", cluster }
+    result = algorithm === "infostop"
+      ? { kind: "labels", cluster, location_cluster: listValues(row.location_cluster, "location_cluster", trajectoryLength).map(Number) }
+      : { kind: "labels", cluster }
   } else {
     throw new Error("Unsupported result kind for " + algorithm + ": " + entry.result_kind)
   }

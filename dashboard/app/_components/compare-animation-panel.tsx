@@ -290,7 +290,7 @@ export function DemoSceneRenderer({
     }
 
     const isDensityAlgorithm = chartData.result.kind === "density"
-    const isSequentialAlgorithm = panel.algo === "lachesis" || panel.algo.startsWith("sequential_")
+    const isSequentialAlgorithm = panel.algo === "lachesis" || panel.algo === "infostop" || panel.algo.startsWith("sequential_")
     const distThreshold = Number(panel.params?.dist_thresh ?? panel.params?.eps_spatial ?? 0)
     const paramsValue = (params: { data?: unknown; value?: unknown }) => (params.value ?? (params.data as { value?: number[] }).value ?? params.data) as number[]
     const pingCircle = (api: EChartsApi, scale = 1) => {

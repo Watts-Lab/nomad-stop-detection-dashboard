@@ -81,7 +81,7 @@ function circleIntersectionPolygon(centers: number[][], radius: number) {
 // Return the containment areas of a sequential algorithm at the current playback time:
 // the region the next ping must fall in to join the latest ping's candidate, plus the
 // final areas of stops already left behind. Lachesis bounds the candidate's diameter
-// (intersection of circles around every ping); the first- and centroid-anchored
+// (intersection of circles around every ping); the first-, centroid- and medoid-anchored
 // variants bound the distance to their anchor. The current area is shaded once its
 // candidate lasts dur_min; a noise ping's area (cluster -1) is never shaded.
 export function containmentAreasAt(
@@ -94,6 +94,7 @@ export function containmentAreasAt(
   const membersOf = (cluster: number) =>
     (chartData.clusterMembers.get(cluster) ?? []).map((pingIndex) => chartData.pings[pingIndex])
   const areaFor = (members: DemoResultData["pings"]) => {
+    const last = members[members.length - 1]
     const centers = algorithm === "lachesis"
       ? members.map((ping) => [ping.x, ping.y])
       : algorithm === "sequential_centroid"
@@ -101,7 +102,10 @@ export function containmentAreasAt(
           members.reduce((sum, ping) => sum + ping.x, 0) / members.length,
           members.reduce((sum, ping) => sum + ping.y, 0) / members.length,
         ]]
-        : [[members[0].x, members[0].y]]
+        : algorithm === "infostop"
+          // The medoid after the latest member; a noise ping is its own anchor.
+          ? [chartData.anchorFrames.find((frame) => frame.cluster === last.cluster && frame.t === last.t)?.point.slice(0, 2) ?? [last.x, last.y]]
+          : [[members[0].x, members[0].y]]
     return circleIntersectionPolygon(centers, chartData.distanceThreshold)
   }
 

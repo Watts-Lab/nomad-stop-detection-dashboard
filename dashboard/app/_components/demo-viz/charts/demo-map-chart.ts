@@ -195,9 +195,11 @@ export function createDemoMapChartOptions({
           }
           const label = algorithm === "sequential_centroid"
             ? "Centroid anchor for"
-            : algorithm.startsWith("sequential_")
-              ? "Anchor for"
-              : "Cached anchor for"
+            : algorithm === "infostop"
+              ? "Medoid anchor for"
+              : algorithm.startsWith("sequential_")
+                ? "Anchor for"
+                : "Cached anchor for"
           return `${label} Stop ${value[2]}<br>Ping ${ping.i + 1}<br>${ping.time}`
         }
         if (params.seriesId === "cluster-pings" || params.seriesId === "noise-pings" || params.seriesId === "current-ping" || params.seriesId === "ping-hit-area") {

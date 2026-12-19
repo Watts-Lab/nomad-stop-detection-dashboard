@@ -4,7 +4,7 @@ DEFINES SHARED DATA STRUCTURES USED THROUGH DASHBOARD
 */
 
 export type AlignedStopResult =
-  | { kind: "labels"; cluster: number[] }
+  | { kind: "labels"; cluster: number[]; location_cluster?: number[] }
   | { kind: "anchor"; cluster: number[]; aux_time: Array<number | null> }
   | { kind: "density"; cluster: number[]; core: number[]; aux_time: Array<number | null> }
 

@@ -78,6 +78,40 @@ export function prepareDemoResultData(
         endTime: new Date(stop.end * 1000).toISOString().slice(11, 16),
     }))
 
+    // Infostop pools the building vote over all pings of a location, as in the cache:
+    // a ping votes for the diary building containing it or within 20 m, and every stop
+    // of the location takes the building with most votes.
+    const locationCluster = result.kind === "labels" ? result.location_cluster : undefined
+    if (locationCluster) {
+        const diaryBuildings = sceneData.buildings.filter((building) =>
+            sceneData.truthStops.some((stop) => stop.location === building.id),
+        )
+        const votes = new Map<number, Map<(typeof diaryBuildings)[number], number>>()
+        pings.forEach((ping) => {
+            if (ping.cluster < 0) return
+            const nearest = diaryBuildings
+                .map((building) => ({
+                    building,
+                    distance: Math.hypot(
+                        Math.max(building.minX - ping.x, 0, ping.x - building.maxX),
+                        Math.max(building.minY - ping.y, 0, ping.y - building.maxY),
+                    ),
+                }))
+                .filter(({ distance }) => distance <= 20)
+                .sort((first, second) => first.distance - second.distance)[0]
+            if (!nearest) return
+            const locationVotes = votes.get(locationCluster[ping.i]) ?? new Map()
+            locationVotes.set(nearest.building, (locationVotes.get(nearest.building) ?? 0) + 1)
+            votes.set(locationCluster[ping.i], locationVotes)
+        })
+        stops.forEach((stop) => {
+            const locationVotes = votes.get(locationCluster[clusterMembers.get(stop.cluster)?.[0] ?? -1])
+            if (!locationVotes) return
+            const [building] = Array.from(locationVotes).reduce((best, entry) => entry[1] > best[1] ? entry : best)
+            stop.destination = { id: building.id, center: building.center }
+        })
+    }
+
     const sequentialGroups = panel.algo.startsWith("sequential_") || panel.algo === "infostop"
         ? stops.map((stop) =>
             (clusterMembers.get(stop.cluster) ?? []).map(

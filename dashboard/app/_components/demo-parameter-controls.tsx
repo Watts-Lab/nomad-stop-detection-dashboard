@@ -44,7 +44,8 @@ export function DemoParameterControls({
           const value = Number(paramInputValue(values, param.name, param.defaultValue))
           const label = param.name === "delta_roam"
             ? <span className="inline-flex items-baseline gap-0.5 font-sans">Δ<sub className="text-[0.7em] leading-none">roam</sub></span>
-            : param.name
+            // Let long names wrap after underscores instead of overflowing.
+            : param.name.replace(/_/g, "_\u200b")
           const optionCount = rule ? Math.floor((rule.max - rule.min) / rule.step) + 1 : 0
           const discreteOptions = rule?.allowedValues
             ? rule.allowedValues.length <= 5

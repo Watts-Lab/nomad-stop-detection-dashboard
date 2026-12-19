@@ -26,7 +26,7 @@ import {
   nextSequenceIndex, isPlaybackComplete, timelineValueToTimestamp,
   scrubPlaybackTimestamp, wheelDeltaPixels, wheelScrubSeconds, adjacentPingTimestamp
 } from "./demo-viz/demo-playback"
-import { createDemoMapChartOptions } from "./demo-viz/charts/demo-map-chart"
+import { createDemoMapChartOptions, MAP_PADDING } from "./demo-viz/charts/demo-map-chart"
 import { createDemoTimelineChartOptions } from "./demo-viz/charts/demo-timeline-chart"
 import { boxIntersectsPoint, boxIntersectsSelection, tooltipPositions } from "./demo-viz/demo-tooltip-layout"
 import { partialPath, routeProgressAt } from "./demo-viz/demo-route-animation"
@@ -176,8 +176,10 @@ export function DemoSceneRenderer({
         maxY: centerY + expandedHeight / 2,
       }
     }
+    const plotWidth = () => Math.max(1, mapEl.clientWidth - 2 * MAP_PADDING)
+    const originalRatio = () => Math.max(1, mapEl.clientWidth - 24) / Math.max(1, mapEl.clientHeight - 24)
     const mapBounds = () => {
-      const plotRatio = Math.max(1, mapEl.clientWidth - 24) / Math.max(1, mapEl.clientHeight - 24)
+      const plotRatio = chartData.fineGrid ? plotWidth() / Math.max(1, mapEl.clientHeight - 2 * MAP_PADDING) : originalRatio()
       if (destinationPreview) {
         const mapZoom = 1.45
         const baseX = xSpan + xPad * 2
@@ -196,6 +198,7 @@ export function DemoSceneRenderer({
       }
 
       const world = expandToRatio(chartData.cityBounds, plotRatio)
+      if (chartData.fineGrid) return { axis: world, view: world }
       const snug = expandToRatio(focusBounds, plotRatio)
       const width = (snug.maxX - snug.minX) * 1.4
       const height = (snug.maxY - snug.minY) * 1.4
@@ -459,6 +462,14 @@ export function DemoSceneRenderer({
         series: [
           { id: "ping-ticks", data: chartData.pingData.map((_, index) => [index]) },
           { id: "core-point-ticks", data: layerStateRef.current.showXray ? chartData.coreTimelineData : [] },
+          {
+            id: "truth-walks",
+            data: chartData.fineGrid && layerStateRef.current.showGroundTruth
+              ? preparedSegments.map(({ start, end }) => [
+                  start * 1000, end * 1000, Number(start <= timestampSeconds && timestampSeconds < end),
+                ])
+              : [],
+          },
           { id: "past-truth-stops", data: layerStateRef.current.showGroundTruth ? pastTruthStopData(timestampSeconds, chartData) : [] },
           { id: "next-truth-stop", data: layerStateRef.current.showGroundTruth ? nextTruthStopData(timestampSeconds, chartData) : [] },
           { id: "current-truth-stop", data: layerStateRef.current.showGroundTruth ? currentTruthStopData(timestampSeconds, chartData, pulseStrength) : [] },
@@ -501,6 +512,7 @@ export function DemoSceneRenderer({
         series: [
           { id: "ping-ticks", data: previewPings.map((_, index) => [index]) },
           { id: "core-point-ticks", data: [] },
+          { id: "truth-walks", data: [] },
           { id: "past-truth-stops", data: [] },
           { id: "next-truth-stop", data: [] },
           { id: "current-truth-stop", data: [] },
@@ -993,23 +1005,34 @@ export function DemoSceneRenderer({
         const maxY = Number(yZoom.endValue)
         const centerX = (minX + maxX) / 2
         const centerY = (minY + maxY) / 2
+        const ratio = originalRatio()
         const area = (maxX - minX) * (maxY - minY)
-        const ratio = Math.max(1, mapEl.clientWidth - 24) / Math.max(1, mapEl.clientHeight - 24)
-        const height = Math.sqrt(area / ratio)
-        const width = height * ratio
+        let height = Math.sqrt(area / ratio)
+        let width = height * ratio
+        let left = centerX - width / 2
+        let bottom = centerY - height / 2
+        if (chartData.fineGrid) {
+          // Keep the same fraction visible on both axes when resizing the full city.
+          const fraction = clamp((maxX - minX) / previousAxisWidth, 0, 1)
+          previousAxisWidth = bounds.axis.maxX - bounds.axis.minX
+          width = previousAxisWidth * fraction
+          height = (bounds.axis.maxY - bounds.axis.minY) * fraction
+          left = clamp(centerX - width / 2, bounds.axis.minX, bounds.axis.maxX - width)
+          bottom = clamp(centerY - height / 2, bounds.axis.minY, bounds.axis.maxY - height)
+        }
         mapChart.setOption({
           xAxis: { min: bounds.axis.minX, max: bounds.axis.maxX },
           yAxis: { min: bounds.axis.minY, max: bounds.axis.maxY },
           dataZoom: [
-            { id: "map-x-zoom", startValue: centerX - width / 2, endValue: centerX + width / 2 },
-            { id: "map-y-zoom", startValue: centerY - height / 2, endValue: centerY + height / 2 },
+            { id: "map-x-zoom", startValue: left, endValue: left + width },
+            { id: "map-y-zoom", startValue: bottom, endValue: bottom + height },
           ],
         })
       } else {
         applyMapBounds()
       }
       const defaultBounds = mapBounds()
-      baseMapPixelsPerUnit = Math.max(1, mapEl.clientWidth - 16) /
+      baseMapPixelsPerUnit = plotWidth() /
         (defaultBounds.view.maxX - defaultBounds.view.minX)
       syncMapLineStyles()
       timelineChart.resize()
@@ -1063,7 +1086,8 @@ export function DemoSceneRenderer({
     }
 
     const bounds = mapBounds()
-    let baseMapPixelsPerUnit = Math.max(1, mapEl.clientWidth - 16) /
+    let previousAxisWidth = bounds.axis.maxX - bounds.axis.minX
+    let baseMapPixelsPerUnit = plotWidth() /
       (bounds.view.maxX - bounds.view.minX)
 
     mapChart.setOption(
@@ -1408,6 +1432,11 @@ export function DemoSceneRenderer({
           <span className="font-mono tracking-normal text-[#202124]">
             {currentTime ? new Date(currentTime * 1000).toISOString().slice(11, 19) : "--:--:--"}
           </span>
+          {sceneData?.fineGrid && showGroundTruth && (
+            <span className="flex items-center gap-1 text-[#0f766e]">
+              <span className="h-1 w-3 rounded bg-current" /> Walk
+            </span>
+          )}
           {selectedPingIndexes.length > 0 && (
             <button type="button" onClick={() => clearSelectionRef.current()} className="rounded border border-[#bfc6bb] bg-[#f8f9fc] px-2 py-0.5 text-[10px] text-[#3b1370] hover:bg-white hover:border-[#7629db]">Clear selection</button>
           )}

@@ -50,7 +50,11 @@ function NomadDashboard() {
   const [requestedUserId, setRequestedUserId] = useState<string | null>(null)
   const [demoTrajectory, setDemoTrajectory] = useState("two-stop")
   const [demoTime, setDemoTime] = useState<number | null>(null)
-  const [showGroundTruth, setShowGroundTruth] = useState(false)
+  const originalGroundTruth = useState(false)
+  const gardenGroundTruth = useState(true)
+  const [showGroundTruth, setShowGroundTruth] = demoTrajectory.startsWith("garden-")
+    ? gardenGroundTruth
+    : originalGroundTruth
   const [showStops, setShowStops] = useState(false)
   const [showXray, setShowXray] = useState(false)
   const compareRequestIdRef = useRef(0)
@@ -322,7 +326,7 @@ function NomadDashboard() {
     setShowXray(true)
     const lastPing = compareApiData?.left?.scene?.pings.slice(-1)[0]
     if (lastPing) setDemoTime(lastPing.timestamp)
-  }, [compareApiData])
+  }, [compareApiData, setShowGroundTruth])
   const { startTour } = useProductTour(tourReady, prepareTour)
   const { startTour: startMetricsTour } = useProductTour(
     metricsTourReady,

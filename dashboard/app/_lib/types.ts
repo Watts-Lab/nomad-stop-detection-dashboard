@@ -37,6 +37,7 @@ export type CompareApiResponse = {
 }
 
 export type CompareScene = {
+  fineGrid?: boolean
   crs: string
   source: string
   user_id: string

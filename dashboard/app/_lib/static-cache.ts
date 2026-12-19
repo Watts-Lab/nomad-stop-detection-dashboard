@@ -10,7 +10,7 @@ import {
   type ParquetQueryFilter,
 } from "hyparquet"
 import { compressors } from "hyparquet-compressors"
-import { FALLBACK_PARAMETER_NOTES, METRICS_ALGORITHM_BY_DEMO_ID } from "./dashboard-data"
+import { FALLBACK_PARAMETER_NOTES, METRICS_ALGORITHM_BY_DEMO_ID, TRAJECTORY_OPTIONS } from "./dashboard-data"
 import { publicPath } from "./public-path"
 import type {
   AlignedStopResult,
@@ -79,7 +79,7 @@ type ParquetSelection = {
 
 const stopCacheRoot = publicPath("/cached-results/stop-detection-cache")
 const defaultTrajectory = "two-stop"
-const trajectoryDirectories = new Set([defaultTrajectory, "four-stop-high-ha", "four-stop-low-ha", "commute-return"])
+const trajectoryDirectories = new Set(TRAJECTORY_OPTIONS.map(({ id }) => id))
 
 const manifestCache = new Map<string, Promise<Manifest>>()
 const configsFileCache = new Map<string, Promise<ConfigRow[]>>()
@@ -374,6 +374,7 @@ async function sceneForSeed(cacheRoot: string, seed: number, requestedUserId?: s
   ])
   return {
     response: {
+      fineGrid: cacheRoot.startsWith(stopCacheRoot + "/garden-"),
       crs: scene.crs,
       source: scene.source,
       user_id: userId,

@@ -285,6 +285,7 @@ export function prepareDemoResultData(
     return {
         streets: sceneData.streets,
         streetLanes: sceneData.streetLanes,
+        fineGrid: sceneData.fineGrid,
         buildings: sceneData.buildings,
         blockSide: sceneData.blockSide,
         pings,

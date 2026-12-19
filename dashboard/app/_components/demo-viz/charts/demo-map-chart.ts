@@ -7,6 +7,7 @@ import { associatedWithHover, pingScale, pingTooltipHtml } from "../demo-interac
 import { pingClassifiedAt } from "../overlays/demo-detected-stops"
 import { xrayAnchorFramesAt } from "../overlays/demo-xray"
 
+export const MAP_PADDING = 8
 const CURRENT_PING_COLOR = "#d83832"
 const GROUND_TRUTH_COLOR = "#0f766e"
 const FUTURE_GROUND_TRUTH_COLOR = "#4b918d"
@@ -72,9 +73,12 @@ export function createDemoMapChartOptions({
       api.value(1)
     ])
 
+    // At full-city scale the outline and center can hide the cluster color.
+    // Scale the minimum with the mark so hover, X-ray and hit areas agree.
+    const radius = Math.abs(edge[0] - center[0])
     return {
       center,
-      radius: Math.abs(edge[0] - center[0])
+      radius: getChartData().fineGrid ? Math.max(radius, 6 * scale) : radius
     }
   }
 
@@ -147,7 +151,7 @@ export function createDemoMapChartOptions({
     animation: false,
     animationDurationUpdate: 0,
     backgroundColor: "#f8f9fc",
-    grid: { left: 8, right: 8, top: 8, bottom: 8, containLabel: false },
+    grid: { left: MAP_PADDING, right: MAP_PADDING, top: MAP_PADDING, bottom: MAP_PADDING, containLabel: false },
     xAxis: { type: "value", min: bounds.axis.minX, max: bounds.axis.maxX, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { show: false }, splitLine: { show: false } },
     yAxis: { type: "value", min: bounds.axis.minY, max: bounds.axis.maxY, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { show: false }, splitLine: { show: false } },
     dataZoom: [
@@ -220,8 +224,8 @@ export function createDemoMapChartOptions({
             type: "polygon",
             shape: { points: street.coords.map((coord) => api.coord(coord)) },
             style: {
-              fill: "#b9bec1",
-              stroke: "#b9bec1",
+              fill: getChartData().fineGrid ? "#e3e7ea" : "#b9bec1",
+              stroke: getChartData().fineGrid ? "#e3e7ea" : "#b9bec1",
               lineWidth: mapZoomScale(api),
               opacity: getHoverBuildingId() !== "" ? MAP_FOCUS_FADE_OPACITY : 1,
             },
@@ -251,7 +255,8 @@ export function createDemoMapChartOptions({
         z: 1,
         data: getChartData().buildings.map((_, index) => [index, 0]),
         renderItem(_params: EChartsParams, api: EChartsApi) {
-          const building = getChartData().buildings[Number(api.value(0))]
+          const { buildings, fineGrid } = getChartData()
+          const building = buildings[Number(api.value(0))]
           const state = Number(api.value(1))
           const next = state === 2
           const faded = Number(api.value(2)) === 1
@@ -273,9 +278,9 @@ export function createDemoMapChartOptions({
             style: {
               fill: destinationColor >= 0
                 ? clusterColor(destinationColor)
-                : "#8b8b8b",
-              stroke: next ? FUTURE_GROUND_TRUTH_COLOR : "#ffffff",
-              lineWidth: (next ? 2.6 : 2) * mapZoomScale(api),
+                : fineGrid ? "#b6bdc4" : "#8b8b8b",
+              stroke: next ? FUTURE_GROUND_TRUTH_COLOR : fineGrid ? "#edf0f3" : "#ffffff",
+              lineWidth: next ? 2.6 * mapZoomScale(api) : fineGrid ? 0.8 : 2 * mapZoomScale(api),
               opacity: faded ? MAP_FOCUS_FADE_OPACITY : 1
             }
           }
@@ -492,7 +497,7 @@ export function createDemoMapChartOptions({
           const pingIndex = Number(api.value(3))
           const circle = pingCircle(api)
           const scale = pingScale(pingIndex, getHoverPingIndexes(), getHoverPingIndex())
-          const strokeScale = mapZoomScale(api)
+          const strokeScale = getChartData().fineGrid ? Math.min(mapZoomScale(api), circle.radius / 6) : mapZoomScale(api)
           const hovered = pingIndex === getHoverPingIndex()
 
           return {

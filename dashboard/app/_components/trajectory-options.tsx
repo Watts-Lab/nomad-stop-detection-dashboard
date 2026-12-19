@@ -27,6 +27,12 @@ export function TrajectoryOptions({
 
         return (
           <div key={trajectory.id} className="border-b border-border/70 last:border-b-0">
+            {trajectory.group && (
+              <div className="flex items-center justify-between bg-muted/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+                <span>{trajectory.group}</span>
+                <span className="font-normal">3 agents</span>
+              </div>
+            )}
             <div className={`flex items-center gap-2 px-3 py-1 ${selected ? "bg-[#e8d8fc]" : ""}`}>
               <button
                 type="button"

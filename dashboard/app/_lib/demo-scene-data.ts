@@ -102,8 +102,12 @@ export function prepareDemoSceneData(
         }
     }).filter((segment) => segment.end > segment.start && segment.points.length > 1)
     const streets = scene.routes?.streets ?? []
-    const streetIds = new Set(streets.map((street) => street.id))
-    const streetLaneSegments = streets.flatMap((street) => {
+    // On the 5 m grid, adjacent street cells form wide roads. Drawing a
+    // centerline for every row and column creates crossbars across the road.
+    const fineGrid = scene.fineGrid === true
+    const laneCells = fineGrid ? [] : streets
+    const streetIds = new Set(laneCells.map((street) => street.id))
+    const streetLaneSegments = laneCells.flatMap((street) => {
         const [, xPart, yPart] = street.id.split("-")
         const gridX = Number(xPart.slice(1))
         const gridY = Number(yPart.slice(1))
@@ -160,6 +164,12 @@ export function prepareDemoSceneData(
         ...buildings.flatMap((building) => building.coords),
         ...streets.flatMap((street) => street.coords),
     ]
+    // Noisy observations can fall outside the street grid.
+    if (fineGrid) {
+        for (const { x, y } of pings) {
+            cityPoints.push([x - 10, y - 10], [x + 10, y + 10])
+        }
+    }
     const cityBounds = {
         minX: Math.min(...cityPoints.map(([x]) => x)),
         minY: Math.min(...cityPoints.map(([, y]) => y)),
@@ -181,6 +191,7 @@ export function prepareDemoSceneData(
         segments,
         streets,
         streetLanes,
+        fineGrid,
         destinationStops,
         destinationBuildings,
         destinationDuration: destinationElapsed,

@@ -1,2 +1,2 @@
-nomad @ git+https://github.com/Watts-Lab/nomad.git@52930945824e6cb7b1f44ae01034a5a2a673acc9
+nomad @ git+https://github.com/Watts-Lab/nomad.git@788cea4b1040abbea0b680212fe21ddadfb45d72
 tqdm
